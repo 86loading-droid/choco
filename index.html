@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIDT 도입 6대 쟁점 - 동물 제비뽑기 토론 게임</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* Safari 및 구형 모바일 크롬에서의 3D 변형 축 제한 극복용 설정 */
+    .perspective-1000 {
+      perspective: 1000px;
+      -webkit-perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+    }
+    
+    /* 부드러운 카드 강조 및 그림자 효과 */
+    .glow-active {
+      box-shadow: 0 0 25px 8px rgba(99, 102, 241, 0.85) !important;
+      transform: scale(1.05) translateY(-5px);
+      border-color: #6366f1 !important;
+      z-index: 10;
+    }
+    .glow-shuffle {
+      box-shadow: 0 0 15px 5px rgba(234, 179, 8, 0.7) !important;
+      transform: scale(1.03) translateY(-3px);
+      border-color: #eab308 !important;
+      z-index: 5;
+    }
+    
+    /* 브라우저 호환용 줄바꿈 제한(line-clamp) 직접 정의 */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;  
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;  
+      overflow: hidden;
+    }
+
+    /* 가로방향 바운스 안내 애니메이션 */
+    @keyframes bounce-horizontal {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(4px); }
+    }
+    .animate-bounce-horizontal {
+      animation: bounce-horizontal 1s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-slate-800">
+
+  <header class="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 text-white py-8 px-4 shadow-md">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+      <div>
+        <div class="inline-block bg-indigo-500/30 border border-indigo-500/50 text-indigo-300 text-xs px-3 py-1 rounded-full font-semibold mb-2">
+          특수교육 & 교육공학 비판적 분석 도구
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
+          AI 디지털교과서 도입의 <span class="text-yellow-300">6대 쟁점</span> 동물 제비뽑기
+        </h1>
+        <p class="text-slate-300 text-sm mt-1 max-w-2xl">
+          귀여운 동물 캐릭터 뒤에 숨겨진 인지과학, 교사 역할, IEP, 프라이버시, 입력 도구, 행동 중재 관점의 쟁점을 심층 토론해 보세요!
+        </p>
+      </div>
+      
+      <!-- 진행 상황 요약 및 글로벌 액션 패널 -->
+      <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-800/60 p-4 rounded-xl border border-slate-700/50 w-full md:w-auto">
+        <div class="text-center sm:text-left">
+          <div class="text-xs text-slate-400 font-medium">진행 상황</div>
+          <div class="text-lg font-bold text-yellow-300"><span id="completed-count">0</span> / 6 완료</div>
+        </div>
+        <div class="h-px sm:h-8 w-full sm:w-px bg-slate-700"></div>
+        <div class="flex gap-2 w-full sm:w-auto">
+          <button id="btn-random-draw" class="flex-1 sm:flex-initial bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-lg text-sm transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+            무작위 뽑기
+          </button>
+          <button id="btn-reset-all" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium px-4 py-2.5 rounded-lg text-sm transition-all active:scale-95">
+            전체 초기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto p-4 md:p-8 flex-1">
+    
+    <!-- 동물 퀵 셀렉터 독 패널 -->
+    <div class="bg-white rounded-2xl p-5 mb-8 border border-slate-200 shadow-sm">
+      <div class="text-center mb-4">
+        <span class="bg-amber-100 text-amber-800 text-xs px-3 py-1 rounded-full font-bold">동물 선택기 (Selector)</span>
+        <h2 class="text-lg font-extrabold text-slate-800 mt-1">원하는 대표 동물을 지목하여 토론을 시작하세요!</h2>
+        <p class="text-xs text-slate-500">마음에 드는 동물을 하나 골라 마우스 클릭 또는 화면 터치로 직접 열어볼 수 있습니다.</p>
+      </div>
+      
+      <!-- 동물 미니 독 컨테이너 (JS 동적 인입) -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 max-w-3xl mx-auto" id="animal-dock-container">
+      </div>
+    </div>
+
+    <!-- 카드 그리드 컨테이너 -->
+    <div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 perspective-1000">
+    </div>
+
+  </main>
+
+  <div id="issue-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-transform duration-300 scale-95" id="modal-content">
+      
+      <!-- 모달 헤더 (선택된 카드의 속성 컬러 실시간 반영) -->
+      <div class="p-6 pb-4 border-b border-slate-100 flex justify-between items-start" id="modal-header">
+        <div class="flex items-center gap-4">
+          <!-- 모달 내 아바타 서클 -->
+          <div id="modal-animal-avatar" class="w-14 h-14 bg-white rounded-xl shadow-sm border border-slate-100 flex items-center justify-center p-1 flex-shrink-0">
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="modal-animal-name" class="inline-block text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">동물 이름</span>
+              <span id="modal-category" class="inline-block text-xs font-bold px-2.5 py-1 rounded-full">Category</span>
+            </div>
+            <h3 id="modal-title" class="text-lg md:text-xl font-bold text-slate-900 leading-snug mt-1">쟁점 제목</h3>
+          </div>
+        </div>
+        <button id="modal-close-btn" class="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition-all flex-shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 모달 바디 (스크롤 지원 및 정보 배치) -->
+      <div class="p-6 overflow-y-auto space-y-6 text-sm md:text-base leading-relaxed">
+        
+        <!-- 문제의 본질 -->
+        <div class="bg-slate-50 p-4 md:p-5 rounded-xl border border-slate-100">
+          <div class="flex items-center gap-2 mb-2 text-indigo-700 font-semibold">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364.364l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            <span>문제의 본질</span>
+          </div>
+          <p id="modal-essence" class="text-slate-700"></p>
+        </div>
+
+        <!-- 예상 단점/부작용 -->
+        <div class="bg-rose-50 p-4 md:p-5 rounded-xl border border-rose-100">
+          <div class="flex items-center gap-2 mb-2 text-rose-700 font-semibold">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>예상되는 부작용 및 한계 (단점)</span>
+          </div>
+          <p id="modal-drawback" class="text-slate-800 font-medium"></p>
+        </div>
+
+        <!-- 특수교육 중심 토론 가이드 질문 -->
+        <div class="bg-amber-50 p-4 md:p-5 rounded-xl border border-amber-100">
+          <div class="flex items-center gap-2 mb-2 text-amber-800 font-semibold">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            <span>특수교육 & 보편적 학습 설계(UDL) 탐색 토론 질문</span>
+          </div>
+          <p id="modal-discussion-prompt" class="text-amber-950 italic font-medium"></p>
+        </div>
+
+        <!-- 토론 진행 타이머 패널 -->
+        <div class="bg-slate-900 text-white p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <svg class="w-6 h-6 text-indigo-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div>
+              <div class="text-xs text-slate-400">토론 및 발표 타이머</div>
+              <div id="timer-display" class="text-2xl font-mono font-bold tracking-wider text-yellow-300">03:00</div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-timer-toggle" class="bg-indigo-600 hover:bg-indigo-500 font-semibold text-xs px-3 py-2 rounded-lg transition-all">시작</button>
+            <button id="btn-timer-add" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-2 rounded-lg transition-all">+1분</button>
+            <button id="btn-timer-reset" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-2 rounded-lg transition-all">리셋</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 모달 푸터 -->
+      <div class="p-4 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row gap-3 justify-between items-center">
+        <span class="text-xs text-slate-500">이 쟁점을 검토 완료 처리하고 메인 대시보드로 돌아갑니다.</span>
+        <div class="flex gap-2 w-full sm:w-auto justify-end">
+          <button id="btn-complete-draw" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition-all shadow-md active:scale-95">
+            토론 완료 표시
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 푸터 정보 -->
+  <footer class="bg-slate-200 border-t border-slate-300 py-6 text-center text-xs text-slate-600 px-4">
+    <div class="max-w-6xl mx-auto space-y-2">
+      <p>본 수업 도구는 특수교육 및 일반교육 환경에서 인공지능 기반 공학 도구가 지니는 함의와 한계를 증거에 기반하여 성찰할 수 있도록 고안되었습니다.</p>
+      <p>&copy; 2026. 예비 특수교사 양성 및 혁신 교수법 세미나용 시뮬레이터. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // --- 1. Audio Effects Generator (iOS/Safari 자동재생 잠금 우회 기능 포함) ---
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+          gainNode.gain.setValueAtTime(0.08, now);
+          gainNode.gain.linearRampToValueAtTime(0, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'tick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, now);
+          gainNode.gain.setValueAtTime(0.04, now);
+          gainNode.gain.linearRampToValueAtTime(0, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === 'reveal') {
+          const notes = [261.63, 329.63, 392.00, 523.25];
+          notes.forEach((freq, index) => {
+            const singleOsc = audioCtx.createOscillator();
+            const singleGain = audioCtx.createGain();
+            singleOsc.connect(singleGain);
+            singleGain.connect(audioCtx.destination);
+            
+            singleOsc.type = 'triangle';
+            singleOsc.frequency.setValueAtTime(freq, now + index * 0.08);
+            singleGain.gain.setValueAtTime(0.12, now + index * 0.08);
+            singleGain.gain.linearRampToValueAtTime(0, now + index * 0.08 + 0.15);
+            
+            singleOsc.start(now + index * 0.08);
+            singleOsc.stop(now + index * 0.08 + 0.18);
+          });
+        } else if (type === 'reset') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(350, now);
+          osc.frequency.linearRampToValueAtTime(120, now + 0.35);
+          gainNode.gain.setValueAtTime(0.08, now);
+          gainNode.gain.linearRampToValueAtTime(0, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'done') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(960, now + 0.4);
+          gainNode.gain.setValueAtTime(0.12, now);
+          gainNode.gain.linearRampToValueAtTime(0, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'alarm') {
+          [0, 0.22].forEach((delay) => {
+            const alarmOsc = audioCtx.createOscillator();
+            const alarmGain = audioCtx.createGain();
+            alarmOsc.connect(alarmGain);
+            alarmGain.connect(audioCtx.destination);
+            alarmOsc.type = 'square';
+            alarmOsc.frequency.setValueAtTime(800, now + delay);
+            alarmGain.gain.setValueAtTime(0.08, now + delay);
+            alarmGain.gain.linearRampToValueAtTime(0, now + delay + 0.12);
+            alarmOsc.start(now + delay);
+            alarmOsc.stop(now + delay + 0.12);
+          });
+        }
+      } catch (e) {
+        console.warn("Web Audio API is blocked or unsupported.", e);
+      }
+    }
+
+    document.addEventListener('click', initAudio, { once: true });
+    document.addEventListener('touchstart', initAudio, { once: true });
+
+    // --- 2. 최적화된 귀여운 동물 SVGs ---
+    const animalSVGs = {
+      rabbit: `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="62" r="25" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+          <ellipse cx="40" cy="30" rx="8" ry="22" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+          <ellipse cx="40" cy="30" rx="4" ry="15" fill="#FFC5E3"/>
+          <ellipse cx="60" cy="30" rx="8" ry="22" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+          <ellipse cx="60" cy="30" rx="4" ry="15" fill="#FFC5E3"/>
+          <circle cx="42" cy="58" r="2.5" fill="#1E293B"/>
+          <circle cx="58" cy="58" r="2.5" fill="#1E293B"/>
+          <ellipse cx="50" cy="64" rx="4" ry="2.5" fill="#FF8DA1"/>
+          <circle cx="36" cy="65" r="3.5" fill="#FECDD3" opacity="0.8"/>
+          <circle cx="64" cy="65" r="3.5" fill="#FECDD3" opacity="0.8"/>
+          <path d="M47,68 Q50,71 53,68" fill="none" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      `,
+      bear: `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="58" r="26" fill="#B45309" stroke="#92400E" stroke-width="2"/>
+          <circle cx="30" cy="38" r="9" fill="#B45309" stroke="#92400E" stroke-width="2"/>
+          <circle cx="30" cy="38" r="5" fill="#F59E0B"/>
+          <circle cx="70" cy="38" r="9" fill="#B45309" stroke="#92400E" stroke-width="2"/>
+          <circle cx="70" cy="38" r="5" fill="#F59E0B"/>
+          <ellipse cx="50" cy="66" rx="11" ry="8" fill="#FEF3C7"/>
+          <circle cx="41" cy="55" r="3" fill="#1E293B"/>
+          <circle cx="59" cy="55" r="3" fill="#1E293B"/>
+          <ellipse cx="50" cy="63" rx="4" ry="2.5" fill="#1E293B"/>
+          <path d="M47,68 Q50,70 53,68" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      `,
+      cat: `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="58" r="26" fill="#F97316" stroke="#C2410C" stroke-width="2"/>
+          <polygon points="26,34 44,44 23,54" fill="#F97316" stroke="#C2410C" stroke-width="1.5"/>
+          <polygon points="28,37 41,45 27,51" fill="#FFEDD5"/>
+          <polygon points="74,34 56,44 77,54" fill="#F97316" stroke="#C2410C" stroke-width="1.5"/>
+          <polygon points="72,37 59,45 73,51" fill="#FFEDD5"/>
+          <circle cx="40" cy="56" r="3" fill="#1E293B"/>
+          <circle cx="60" cy="56" r="3" fill="#1E293B"/>
+          <polygon points="50,61 46,58 54,58" fill="#F43F5E"/>
+          <path d="M46,65 Q50,68 54,65" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="34" cy="62" r="3" fill="#FFD2E8" opacity="0.8"/>
+          <circle cx="66" cy="62" r="3" fill="#FFD2E8" opacity="0.8"/>
+        </svg>
+      `,
+      dog: `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="58" r="26" fill="#EAB308" stroke="#A16207" stroke-width="2"/>
+          <ellipse cx="28" cy="50" rx="9" ry="16" fill="#A16207" stroke="#854D0E" stroke-width="1"/>
+          <ellipse cx="72" cy="50" rx="9" ry="16" fill="#A16207" stroke="#854D0E" stroke-width="1"/>
+          <circle cx="41" cy="54" r="3" fill="#1E293B"/>
+          <circle cx="59" cy="54" r="3" fill="#1E293B"/>
+          <ellipse cx="50" cy="66" rx="10" ry="8" fill="#FEF9C3"/>
+          <ellipse cx="50" cy="63" rx="4" ry="2.5" fill="#1E293B"/>
+          <path d="M47,68 Q50,70 53,68" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="34" cy="62" r="3" fill="#FEF08A" opacity="0.8"/>
+          <circle cx="66" cy="62" r="3" fill="#FEF08A" opacity="0.8"/>
+        </svg>
+      `,
+      panda: `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="58" r="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+          <circle cx="28" cy="36" r="10" fill="#1E293B" stroke="#0F172A" stroke-width="1"/>
+          <circle cx="72" cy="36" r="10" fill="#1E293B" stroke="#0F172A" stroke-width="1"/>
+          <ellipse cx="39" cy="55" rx="7" ry="9" fill="#1E293B" transform="rotate(-15 39 55)"/>
+          <ellipse cx="61" cy="55" rx="7" ry="9" fill="#1E293B" transform="rotate(15 61 55)"/>
+          <circle cx="39" cy="53" r="2.5" fill="#FFFFFF"/>
+          <circle cx="61" cy="53" r="2.5" fill="#FFFFFF"/>
+          <ellipse cx="50" cy="65" rx="4.5" ry="3" fill="#1E293B"/>
+          <path d="M47,69 Q50,71 53,69" fill="none" stroke="#64748B" stroke-width="1.5"/>
+          <circle cx="34" cy="63" r="3" fill="#FECDD3" opacity="0.6"/>
+          <circle cx="66" cy="63" r="3" fill="#FECDD3" opacity="0.6"/>
+        </svg>
+      `,
+      penguin: `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="58" r="26" fill="#0EA5E9" stroke="#0369A1" stroke-width="2"/>
+          <ellipse cx="50" cy="62" rx="19" ry="19" fill="#FFFFFF"/>
+          <circle cx="41" cy="51" r="3" fill="#1E293B"/>
+          <circle cx="59" cy="51" r="3" fill="#1E293B"/>
+          <polygon points="50,54 45,61 55,61" fill="#F97316"/>
+          <ellipse cx="30" cy="68" rx="5" ry="7" fill="#F97316" transform="rotate(-30 30 68)"/>
+          <ellipse cx="70" cy="68" rx="5" ry="7" fill="#F97316" transform="rotate(30 70 68)"/>
+        </svg>
+      `
+    };
+
+    // --- 3. 데이터 정의 (AIDT 6대 쟁점 및 질문 세트) ---
+    const issuesData = [
+      {
+        id: 1,
+        title: "1. 인지적 과부하와 피상적 학습 패턴 고착화",
+        category: "인지 과학 및 학습 과학",
+        colorClass: "from-purple-500 to-indigo-600",
+        bgLight: "bg-purple-50",
+        borderClass: "border-purple-200",
+        badgeColor: "bg-purple-100 text-purple-800",
+        animalKey: "rabbit",
+        animalName: "귀여운 토끼",
+        essence: "디지털 화면은 하이퍼링크, 멀티미디어 자극, 실시간 팝업 알림 등 다양한 시각적 요소가 유기적으로 복합되어 제시됩니다.",
+        drawback: "이는 스웰러(Sweller)의 인지부하 이론에 따를 때 학습자의 외재적 인지부하를 급격히 증가시킵니다. 다양한 지문을 제공하더라도, 학생들은 텍스트의 깊은 맥락을 종적으로 탐색하기보다 화면을 빠르게 훑어보는 스캐닝 중심의 피상적 학습에 익숙해져, 고차원적 비판적 사고력과 문해력 저하를 초래할 수 있습니다.",
+        discussionPrompt: "💡 [토론 질문] 인지적 과부하를 최소화하고 깊이 있는 '종적 텍스트 탐색'을 보완하기 위해, 발달장애나 주의집중 장애 학생들을 대상으로 한 학습 화면 인터페이스 디자인(예: 자극 제어 모드, 보완 대체 의사소통 연계 등)은 어떻게 개별화되어야 할까요?"
+      },
+      {
+        id: 2,
+        title: "2. 하이터치 하이테크 모델의 본질적 모순과 교사의 역할 소외",
+        category: "교육학 및 교사 역할론",
+        colorClass: "from-fuchsia-500 to-pink-600",
+        bgLight: "bg-fuchsia-50",
+        borderClass: "border-fuchsia-200",
+        badgeColor: "bg-fuchsia-100 text-fuchsia-800",
+        animalKey: "bear",
+        animalName: "푸근한 곰",
+        essence: "AI 디지털교과서의 기본 설계 원칙은 AI가 지식 전달을 담당하고 교사는 정서적 멘토링에 집중한다는 개념입니다.",
+        drawback: "그러나 교육학적으로 '교수-학습'과 '정서적 상호작용'은 분리될 수 없습니다. 교사가 학생의 오답 과정과 사유 방식을 수업 속에서 직접 관찰하고 비계(Scaffolding)를 설정할 때 인간적 유대가 형성됩니다. 교사가 AI 대시보드가 정제해 준 데이터 결과에만 의존하게 되면, 수업 설계자로서의 주체성을 잃고 'AI 데이터 분석 관리자'로 소외될 위험이 큽니다.",
+        discussionPrompt: "💡 [토론 질문] 교사가 AI 결과 분석표 이면에 존재하는 '진짜 학습자 상태'를 관찰하고 비계설정자로서의 역할을 강화하기 위해서, AIDT 환경 속에서 어떠한 방식의 인간 교사-AI 협력 구조(Human-in-the-loop)를 정립할 수 있을지 논의해 봅시다."
+      },
+      {
+        id: 3,
+        title: "3. 알고리즘 필터 버블에 따른 개별화 교육(IEP)의 질적 획일화",
+        category: "특수교육 및 교육과정 개별화",
+        colorClass: "from-blue-500 to-sky-600",
+        bgLight: "bg-blue-50",
+        borderClass: "border-blue-200",
+        badgeColor: "bg-blue-100 text-blue-800",
+        animalKey: "cat",
+        animalName: "지혜로운 고양이",
+        essence: "AI는 학생이 문제 화면에서 '살아남아 남긴 결과물'만 분석할 뿐, 그 오답을 만들기까지 거친 인지적 좌절의 맥락이나 감정적 상태 등 데이터 이면에 숨겨진 '진짜 치명적인 원인'을 보지 못하는 생존자 편향의 오류에 빠지게 됩니다.",
+        drawback: "이로 인해 AI는 오답 수치에만 기계적으로 반응하여 학생에게 특정 하위 단계의 유사 보충 문제 세트만을 무한 반복하여 추천하게 됩니다. 결과적으로 학습자는 시스템이 정해둔 좁은 트랙 안에 갇히는 '필터 버블(Filter Bubble)' 현상을 겪게 됩니다. 장애학생마다 다차원적이고 역동적인 교육적 요구를 반영해야 하는 개별화 교육계획(IEP)이, AI의 결정론적 경로(Deterministic Path) 속에서 오히려 질적으로 획일화되어 학생의 '잠재적 발달 영역(ZPD)'으로의 도약을 가로막는 치명적인 한계를 낳습니다.",
+        discussionPrompt: "💡 [토론 질문] 특수교사는 AIDT가 생성한 기계적 추천 경로를 넘어, 어떻게 'ZPD(잠재적 발달영역)'로의 상향 비계를 유도할 수 있을까요? AI 필터 버블을 무력화하기 위한 개별 교사의 교육과정 재구성 권한(Teacher Override)은 어떻게 발휘되어야 할지 고민해 봅시다."
+      },
+      {
+        id: 4,
+        title: "4. 데이터 프라이버시와 상시 수집이 유발하는 윤리적 위축",
+        category: "윤리 및 교육 심리학",
+        colorClass: "from-orange-500 to-amber-600",
+        bgLight: "bg-orange-50",
+        borderClass: "border-orange-200",
+        badgeColor: "bg-orange-100 text-orange-800",
+        animalKey: "dog",
+        animalName: "활기찬 강아지",
+        essence: "학습 진단과 대시보드 구동을 위해 학생의 로그인 기록, 문제 풀이 시간, 메타인지적 흥미 요소 등 방대한 개인정보가 상시 수집됩니다.",
+        drawback: "교육부 자체 데이터베이스 구축으로 보안을 강화하더라도, 상시 모니터링 체제 자체는 교실을 거대한 디지털 판옵티콘(Panopticon)으로 만듭니다. 자신의 모든 학습 행위가 정량화되고 기록된다는 것을 아는 학생들은 실패를 극도로 두려워하게 되며, 오류를 통한 학습을 기피하고 시스템이 요구하는 정답만을 수동적으로 제출하는 수행 지향적 태도를 보이기 쉽습니다.",
+        discussionPrompt: "💡 [토론 질문] '성장 지향적 학습 관점'에서, 오류 발생 시 부정적 평정으로 치닫지 않고 학생들이 AI 데이터 모니터링을 편안히 받아들이며 창의적으로 오류와 부딪힐 수 있는 '도덕적·심리적 안전 대책'을 교실 환경에서 어떻게 구현할까요?"
+      },
+      {
+        id: 5,
+        title: "5. 입력 오류와 인지적 오개념의 미구분 및 데이터 타당도 왜곡",
+        category: "평가 타당도 및 보조공학",
+        colorClass: "from-teal-500 to-emerald-600",
+        bgLight: "bg-teal-50",
+        borderClass: "border-teal-200",
+        badgeColor: "bg-teal-100 text-teal-800",
+        animalKey: "panda",
+        animalName: "듬직한 판다",
+        essence: "디지털 교과서 분석 알고리즘은 주로 학생이 터치하거나 입력한 '최종 정오답 결과'를 바탕으로 성취 수준을 판단합니다.",
+        drawback: "학생이 개념을 명확히 이해했음에도 소근육 운동 제어의 한계나 단순 화면 스크롤 도중 발생한 '잘못된 터치'로 인해 오답을 제출할 수 있습니다. 시스템은 이를 '내용을 몰라서 틀린 인지적 오류'로 오인하여 불필요한 보충 단계 문항을 반복 배정함으로써, 데이터의 타당성을 왜곡하고 학습자의 과제 집착력을 떨어뜨리는 결과를 낳습니다.",
+        discussionPrompt: "💡 [토론 질문] 보조공학(Assistive Technology) 관점이나 반응 기반 설계에서, 운동 능력이 부족하거나 지체/뇌병변 장애가 있는 학생들의 입력 노이즈를 걸러내고 진정한 '인지적 정오답'을 객관적으로 선별해 내는 보완 메커니즘을 어떻게 AIDT에 삽입해야 할까요?"
+      },
+      {
+        id: 6,
+        title: "6. 장애학생의 외현적 문제 및 도전적 행동 지원의 기술적 공백",
+        category: "특수교육 및 행동 중재(PBS)",
+        colorClass: "from-slate-700 to-slate-900",
+        bgLight: "bg-slate-100",
+        borderClass: "border-slate-300",
+        badgeColor: "bg-slate-200 text-slate-800",
+        animalKey: "penguin",
+        animalName: "신난 펭귄",
+        essence: "발달장애 학생 등 특수교육 대상 학생들은 학습 도중 인지적 좌절이나 과도한 자극을 받으면 기기 두드리기, 화면 이탈, 자해 등 외현적인 도전적 행동을 보일 수 있습니다.",
+        drawback: "디지털 교과서는 오직 화면 내부의 데이터(로그인 시간, 정오답 등)만 분석하므로, 실제 교실 공간에서 분출되는 장애학생의 도전적 행동을 실시간으로 인지하거나 중재할 수 있는 기능적 연계가 전무합니다. 긍정적 행동지원(PBS)을 위한 선행사건(A)-행동(B)-후속결과(C) 메커니즘과 연동되지 않아, 교사에게 기기 관리와 다중적 행동 중재라는 이중의 신체적·행정적 과부하를 전가합니다.",
+        discussionPrompt: "💡 [토론 질문] 교실 내 다각적 행동 중재와 디지털 환경의 괴리를 줄이기 위해, AI 디지털교과서 사용 과정에서 도전적 행동이 나타날 때 이를 물리적으로 보호하고 지지할 수 있는 '교사-공조 인력-AIDT 장치' 간의 융합 구조(예: 자율 휴식 구역, 환경 조정)를 구성해 봅시다."
+      }
+    ];
+
+    // --- 4. State Management ---
+    let drawnSet = new Set(); 
+    let currentActiveId = null; 
+    let timerInterval = null;
+    let timerSeconds = 180; 
+    let isShuffling = false;
+
+    function getCardsContainer() { return document.getElementById('cards-container'); }
+    function getAnimalDockContainer() { return document.getElementById('animal-dock-container'); }
+    function getCompletedCountEl() { return document.getElementById('completed-count'); }
+
+    function renderAnimalDock() {
+      const container = getAnimalDockContainer();
+      if (!container) return;
+      container.innerHTML = '';
+      issuesData.forEach((issue) => {
+        const isDrawn = drawnSet.has(issue.id);
+        const activeClass = isDrawn 
+          ? "border-emerald-400 bg-emerald-50 opacity-60" 
+          : "border-slate-200 hover:border-indigo-400 bg-white hover:shadow-md hover:-translate-y-0.5";
+
+        const dockHtml = `
+          <button 
+            onclick="handleAnimalSelect(${issue.id})"
+            class="flex flex-col items-center p-3 rounded-xl border-2 transition-all duration-200 active:scale-95 text-center relative ${activeClass}"
+            ${isShuffling ? 'disabled' : ''}
+          >
+            ${isDrawn ? `
+              <span class="absolute top-1 right-1 bg-emerald-500 text-white rounded-full p-0.5">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+              </span>
+            ` : ''}
+            <div class="w-12 h-12 flex items-center justify-center">
+              ${animalSVGs[issue.animalKey]}
+            </div>
+            <span class="text-xs font-extrabold text-slate-700 mt-1">${issue.animalName}</span>
+            <span class="text-[10px] text-slate-400">#${issue.id}번 쟁점</span>
+          </button>
+        `;
+        container.insertAdjacentHTML('beforeend', dockHtml);
+      });
+    }
+
+    function renderBoard() {
+      const container = getCardsContainer();
+      const counter = getCompletedCountEl();
+      if (!container) return;
+      container.innerHTML = '';
+      
+      issuesData.forEach((issue) => {
+        const isDrawn = drawnSet.has(issue.id);
+        const cardHtml = `
+          <div class="card-wrapper h-80 perspective-1000 cursor-pointer" onclick="handleCardClick(${issue.id})">
+            <div id="card-inner-${issue.id}" class="relative w-full h-full transform-style-3d transition-transform duration-500 rounded-2xl shadow-md ${isDrawn ? 'rotate-y-180' : ''}">
+              
+              <div class="absolute inset-0 backface-hidden bg-white border border-slate-200 rounded-2xl flex flex-col justify-between p-6 transition-all hover:border-indigo-400 hover:shadow-lg">
+                <div class="flex justify-between items-start">
+                  <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 font-extrabold text-sm">
+                    ${issue.id}
+                  </div>
+                  <span class="text-xs font-bold px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>선택 대기
+                  </span>
+                </div>
+
+                <div class="text-center py-2 flex-1 flex flex-col justify-center items-center">
+                  <div class="w-20 h-20 transform transition-transform duration-300 hover:scale-115 mb-2">
+                    ${animalSVGs[issue.animalKey]}
+                  </div>
+                  <h3 class="text-base font-extrabold text-slate-800">${issue.animalName}</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">클릭하면 숨겨진 분석 토론 카드가 열립니다.</p>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-indigo-600 font-semibold border-t border-slate-50 pt-3">
+                  <span>${issue.category}</span>
+                  <div class="flex items-center gap-1">
+                    선택하기
+                    <svg class="w-3.5 h-3.5 animate-bounce-horizontal" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="absolute inset-0 backface-hidden rotate-y-180 bg-white border-2 ${isDrawn ? 'border-slate-300' : 'border-slate-200'} rounded-2xl flex flex-col justify-between p-6">
+                <div class="flex justify-between items-start">
+                  <span class="inline-block text-[10px] font-bold ${issue.badgeColor} px-2 py-0.5 rounded-full">${issue.category}</span>
+                  <div class="flex items-center gap-1.5 text-emerald-600 text-xs font-bold">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    검토 완료
+                  </div>
+                </div>
+                <div class="py-2 flex-1 flex flex-col justify-center">
+                  <h4 class="text-sm font-bold text-slate-900 leading-snug mb-1 line-clamp-2">${issue.title}</h4>
+                  <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed">${issue.drawback}</p>
+                </div>
+                <div class="flex justify-between items-center text-xs mt-1 border-t border-slate-100 pt-3">
+                  <div class="flex items-center gap-1 text-slate-500">
+                    <div class="w-6 h-6">${animalSVGs[issue.animalKey]}</div>
+                    <span class="text-[11px] font-bold">${issue.animalName}</span>
+                  </div>
+                  <button class="text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1" onclick="event.stopPropagation(); showDetailModal(${issue.id});">
+                    다시 보기
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', cardHtml);
+      });
+      if (counter) {
+        counter.textContent = drawnSet.size;
+      }
+    }
+
+    // --- 5. Interaction Handlers ---
+
+    function handleAnimalSelect(id) {
+      if (isShuffling) return;
+      playSound('click');
+      if (drawnSet.has(id)) {
+        showDetailModal(id);
+      } else {
+        handleCardClick(id);
+      }
+    }
+
+    function handleCardClick(id) {
+      if (isShuffling) return;
+
+      if (drawnSet.has(id)) {
+        playSound('click');
+        showDetailModal(id);
+        return;
+      }
+
+      drawnSet.add(id);
+      playSound('reveal');
+
+      const inner = document.getElementById(`card-inner-${id}`);
+      if (inner) {
+        inner.classList.add('rotate-y-180');
+      }
+
+      const counter = getCompletedCountEl();
+      if (counter) {
+        counter.textContent = drawnSet.size;
+      }
+
+      setTimeout(() => {
+        showDetailModal(id);
+        renderBoard();
+        renderAnimalDock();
+      }, 550);
+    }
+
+    document.getElementById('btn-random-draw').addEventListener('click', () => {
+      if (isShuffling) return;
+      initAudio();
+      
+      const remaining = issuesData.filter(issue => !drawnSet.has(issue.id));
+      if (remaining.length === 0) {
+        showGlobalAlert("모든 동물 카드가 선택되어 세미나가 마무리되었습니다! '전체 초기화' 버튼을 눌러 새로운 라운드를 진행할 수 있습니다.");
+        return;
+      }
+
+      isShuffling = true;
+      document.getElementById('btn-random-draw').disabled = true;
+      document.getElementById('btn-random-draw').classList.add('opacity-50', 'cursor-not-allowed');
+
+      let shuffleSteps = 8; 
+      let currentStep = 0;
+      let lastShuffledId = null;
+
+      function performShuffle() {
+        if (lastShuffledId) {
+          const prevCard = document.getElementById(`card-inner-${lastShuffledId}`);
+          if (prevCard) prevCard.classList.remove('glow-shuffle');
+        }
+
+        if (currentStep < shuffleSteps) {
+          const tempTarget = remaining[Math.floor(Math.random() * remaining.length)];
+          const targetCard = document.getElementById(`card-inner-${tempTarget.id}`);
+          if (targetCard) {
+            targetCard.classList.add('glow-shuffle');
+            lastShuffledId = tempTarget.id;
+          }
+          playSound('tick');
+          currentStep++;
+          setTimeout(performShuffle, 150 + (currentStep * 30));
+        } else {
+          const chosen = remaining[Math.floor(Math.random() * remaining.length)];
+          const targetCard = document.getElementById(`card-inner-${chosen.id}`);
+          
+          if (targetCard) {
+            targetCard.classList.add('glow-active');
+            setTimeout(() => {
+              targetCard.classList.remove('glow-active');
+              isShuffling = false;
+              const drawBtn = document.getElementById('btn-random-draw');
+              drawBtn.disabled = false;
+              drawBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+              handleCardClick(chosen.id);
+            }, 750);
+          } else {
+            isShuffling = false;
+            const drawBtn = document.getElementById('btn-random-draw');
+            drawBtn.disabled = false;
+            drawBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            handleCardClick(chosen.id);
+          }
+        }
+      }
+
+      performShuffle();
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      if (isShuffling) return;
+      playSound('reset');
+      
+      const flippedCards = document.querySelectorAll('.rotate-y-180');
+      flippedCards.forEach(card => {
+        card.classList.remove('rotate-y-180');
+      });
+
+      setTimeout(() => {
+        drawnSet.clear();
+        renderBoard();
+        renderAnimalDock();
+        stopTimer();
+      }, 500);
+    });
+
+    // --- 6. Modal Presentation Administration ---
+    const modal = document.getElementById('issue-modal');
+    const modalContent = document.getElementById('modal-content');
+    
+    function showDetailModal(id) {
+      currentActiveId = id;
+      const data = issuesData.find(item => item.id === id);
+
+      document.getElementById('modal-title').textContent = data.title;
+      document.getElementById('modal-animal-name').textContent = data.animalName;
+      document.getElementById('modal-animal-avatar').innerHTML = animalSVGs[data.animalKey];
+      
+      const catBadge = document.getElementById('modal-category');
+      catBadge.textContent = data.category;
+      catBadge.className = `inline-block text-xs font-bold px-2.5 py-1 rounded-full ${data.badgeColor}`;
+
+      document.getElementById('modal-essence').textContent = data.essence;
+      document.getElementById('modal-drawback').textContent = data.drawback;
+      document.getElementById('modal-discussion-prompt').textContent = data.discussionPrompt;
+
+      const header = document.getElementById('modal-header');
+      header.className = `p-6 pb-4 border-b border-slate-100 flex justify-between items-start bg-gradient-to-r ${data.bgLight} border-l-8 ${
+        id === 1 ? 'border-purple-500' : 
+        id === 2 ? 'border-fuchsia-500' : 
+        id === 3 ? 'border-blue-500' : 
+        id === 4 ? 'border-orange-500' : 
+        id === 5 ? 'border-emerald-500' : 'border-slate-800'
+      }`;
+
+      resetTimer();
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95');
+        modalContent.classList.add('scale-100');
+      }, 50);
+    }
+
+    function closeModal() {
+      playSound('click');
+      modalContent.classList.remove('scale-100');
+      modalContent.classList.add('scale-95');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 150);
+      stopTimer();
+    }
+
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    document.getElementById('btn-complete-draw').addEventListener('click', () => {
+      playSound('done');
+      if (currentActiveId) {
+        drawnSet.add(currentActiveId);
+        renderBoard();
+        renderAnimalDock();
+      }
+      closeModal();
+    });
+
+    // --- 7. Discussion / Presentation Timer System ---
+    const timerDisplay = document.getElementById('timer-display');
+    const timerToggleBtn = document.getElementById('btn-timer-toggle');
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+      const secs = (timerSeconds % 60).toString().padStart(2, '0');
+      timerDisplay.textContent = `${mins}:${secs}`;
+    }
+
+    function toggleTimer() {
+      initAudio();
+      playSound('click');
+      if (timerInterval) {
+        stopTimer();
+      } else {
+        timerToggleBtn.textContent = '일시정지';
+        timerToggleBtn.classList.replace('bg-indigo-600', 'bg-rose-600');
+        timerToggleBtn.classList.replace('hover:bg-indigo-500', 'hover:bg-rose-500');
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            playSound('alarm');
+            stopTimer();
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerToggleBtn.textContent = '시작';
+      timerToggleBtn.classList.replace('bg-rose-600', 'bg-indigo-600');
+      timerToggleBtn.classList.replace('hover:bg-rose-500', 'hover:bg-indigo-500');
+    }
+
+    function resetTimer() {
+      stopTimer();
+      timerSeconds = 180;
+      updateTimerDisplay();
+    }
+
+    document.getElementById('btn-timer-toggle').addEventListener('click', toggleTimer);
+    document.getElementById('btn-timer-add').addEventListener('click', () => {
+      playSound('click');
+      timerSeconds += 60;
+      updateTimerDisplay();
+    });
+    document.getElementById('btn-timer-reset').addEventListener('click', () => {
+      playSound('click');
+      resetTimer();
+    });
+
+    function showGlobalAlert(message) {
+      const alertBox = document.createElement('div');
+      alertBox.className = "fixed inset-0 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm z-[100] transition-opacity duration-300";
+      alertBox.innerHTML = `
+        <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full space-y-4 text-center transform scale-100 transition-transform duration-300">
+          <h4 class="font-bold text-slate-900 text-lg flex items-center justify-center gap-2">
+            <span class="text-indigo-600">📢</span> 알림
+          </h4>
+          <p class="text-sm text-slate-600 leading-relaxed">${message}</p>
+          <button class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-lg text-sm transition-all active:scale-95 shadow-md" onclick="this.parentElement.parentElement.remove()">확인</button>
+        </div>
+      `;
+      document.body.appendChild(alertBox);
+    }
+
+    window.onload = function() {
+      renderBoard();
+      renderAnimalDock();
+    };
+  </script>
+</body>
+</html>
